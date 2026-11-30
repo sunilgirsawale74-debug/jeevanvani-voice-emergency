@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JeevanVani — Voice-First Rural Golden Hour Emergency Responder</title>
+  <style>
+    :root {
+      --bg-dark: #090d16;
+      --card-bg: #111827;
+      --border: #1f2937;
+      --crimson: #e11d48;
+      --crimson-glow: rgba(225, 29, 72, 0.35);
+      --emerald: #059669;
+      --amber: #d97706;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: #030712;
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg-dark);
+      min-height: 100vh;
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+    }
+
+    .brand h1 {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+
+    .brand p {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .lang-bar {
+      display: flex;
+      gap: 6px;
+    }
+
+    .lang-btn {
+      background: var(--card-bg);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .lang-btn.active {
+      background: var(--crimson);
+      color: #ffffff;
+      border-color: var(--crimson);
+    }
+
+    .status-banner {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+    }
+
+    .noise-toggle {
+      background: #1e293b;
+      color: #fbbf24;
+      border: 1px solid #334155;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .noise-toggle.active {
+      background: var(--amber);
+      color: #090d16;
+    }
+
+    .mic-zone {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px 16px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .mic-btn {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      background: var(--crimson);
+      border: none;
+      color: white;
+      font-size: 2rem;
+      cursor: pointer;
+      box-shadow: 0 0 0 12px var(--crimson-glow);
+      transition: transform 0.15s ease;
+    }
+
+    .mic-btn.listening {
+      animation: pulse 1.3s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.7); }
+      70% { box-shadow: 0 0 0 22px rgba(225, 29, 72, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0); }
+    }
+
+    .transcript-box {
+      width: 100%;
+      background: #060911;
+      border: 1px dashed #334155;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.92rem;
+      color: #e2e8f0;
+      min-height: 44px;
+    }
+
+    .scenarios {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .scenario-label {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .pill-btn {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .pill-btn:hover {
+      border-color: var(--crimson);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .triage-card {
+      background: #1a0b12;
+      border: 2px solid var(--crimson);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .badge-critical {
+      background: var(--crimson);
+      color: white;
+      font-weight: 800;
+      font-size: 0.82rem;
+      padding: 6px 10px;
+      border-radius: 6px;
+      display: inline-block;
+      width: fit-content;
+    }
+
+    .dispatch-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .dispatch-item {
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 0.82rem;
+    }
+
+    .dispatch-item strong {
+      display: block;
+      color: #34d399;
+      font-size: 0.9rem;
+      margin-bottom: 2px;
+    }
+
+    .coach-card {
+      background: #062118;
+      border: 2px solid var(--emerald);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .coach-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .coach-header h2 {
+      font-size: 1.05rem;
+      color: #6ee7b7;
+    }
+
+    .cpr-ring {
+      background: var(--emerald);
+      color: #022c22;
+      font-weight: 900;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+    }
+
+    .step-display {
+      background: #022c22;
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 1.05rem;
+      line-height: 1.45;
+      font-weight: 600;
+      color: #ecfdf5;
+    }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-action {
+      padding: 12px;
+      border-radius: 10px;
+      border: none;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .btn-next {
+      background: var(--emerald);
+      color: #022c22;
+    }
+
+    .btn-reset {
+      background: #334155;
+      color: #f8fafc;
+    }
+
+    .noise-fallback {
+      background: #271a06;
+      border: 2px solid var(--amber);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .big-tap-btn {
+      background: var(--crimson);
+      color: white;
+      border: none;
+      padding: 14px;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    footer {
+      margin-top: auto;
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      padding-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <header>
+      <div class="brand">
+        <h1>JeevanVani</h1>
+        <p>Voice-First Rural Golden Hour Responder</p>
+      </div>
+      <div class="lang-bar">
+        <button class="lang-btn active" data-lang="en-IN" onclick="setLang(this)">EN</button>
+        <button class="lang-btn" data-lang="hi-IN" onclick="setLang(this)">हिंदी</button>
+        <button class="lang-btn" data-lang="mr-IN" onclick="setLang(this)">मराठी</button>
+      </div>
+    </header>
+
+    <div class="status-banner">
+      <span id="gpsStatus">GPS: 19.9615° N, 79.2961° E (Rural Lock)</span>
+      <button id="noiseBtn" class="noise-toggle" onclick="toggleNoiseMode()">Noise Mode: OFF</button>
+    </div>
+
+    <section id="homeZone" class="mic-zone">
+      <button id="micBtn" class="mic-btn" onclick="startListening()" aria-label="Start Voice Emergency">🎙️</button>
+      <p id="micPrompt" style="font-weight: 700; font-size: 1rem;">Tap Mic & Speak Emergency in Any Dialect</p>
+      <div id="transcriptBox" class="transcript-box">Listening ready... Say "Snakebite", "Chest pain", or "Accident"</div>
+
+      <div class="scenarios">
+        <span class="scenario-label">Instant Voice Demo Triggers (No Mic Required)</span>
+        <button class="pill-btn" onclick="handleEmergencyInput('Snakebite in the farm near Chandrapur')">🐍 "Snakebite in the farm near Chandrapur"</button>
+        <button class="pill-btn" onclick="handleEmergencyInput('Papa ko chest pain ho raha hai, collapsed')">❤️ "Papa ko chest pain ho raha hai, collapsed"</button>
+        <button class="pill-btn" onclick="handleEmergencyInput('Highway var bike accident zala, heavy bleeding')">🚑 "Highway var bike accident zala, heavy bleeding"</button>
+      </div>
+    </section>
+
+    <section id="noiseFallbackZone" class="noise-fallback hidden">
+      <strong style="color: #fbbf24; font-size: 1rem;">⚠️ High Highway/Wind Noise Detected</strong>
+      <p style="font-size: 0.9rem;">GPS alert locked as precaution. Say one word ("Snakebite", "Chest", "Accident") or tap an oversized icon below:</p>
+      <button class="big-tap-btn" onclick="triggerTriage('snakebite', 'Noisy Highway Tap: Snakebite')">🐍 SNAKEBITE EMERGENCY</button>
+      <button class="big-tap-btn" onclick="triggerTriage('cardiac', 'Noisy Highway Tap: Cardiac Arrest')">❤️ CHEST PAIN / HEART</button>
+      <button class="big-tap-btn" onclick="triggerTriage('accident', 'Noisy Highway Tap: Road Accident')">🚑 ROAD ACCIDENT / BLEEDING</button>
+      <button class="btn-action btn-reset" onclick="resetApp()">Cancel</button>
+    </section>
+
+    <section id="activeEmergencyZone" class="hidden" style="display: flex; flex-direction: column; gap: 14px;">
+      <div class="triage-card">
+        <span id="severityBadge" class="badge-critical">CRITICAL EMERGENCY</span>
+        <p id="detectedPhrase" style="font-size: 0.88rem; color: #fecdd3;"></p>
+        <div class="dispatch-grid">
+          <div class="dispatch-item">
+            <strong id="ambulanceEta">108 Ambulance: 6 min</strong>
+            <span>Live GPS Dispatched</span>
+                                                                                    </div>
+                                                                                    
