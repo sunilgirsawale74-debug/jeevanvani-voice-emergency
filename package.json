@@ -1,0 +1,11 @@
+{
+  "name": "jeevanvani-voice-emergency",
+  "version": "1.0.0",
+  "description": "Voice-first rural Golden Hour emergency response and spoken first-aid coach for India",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "author": "Team JeevanVani",
+  "license": "MIT"
+}
