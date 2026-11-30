@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JeevanVani — Voice-First Rural Golden Hour Responder</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+    body { background: #030712; color: #f8fafc; display: flex; justify-content: center; min-height: 100vh; }
+    .app { width: 100%; max-width: 430px; background: #090d16; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1f2937; padding-bottom: 10px; }
+    h1 { font-size: 1.35rem; font-weight: 800; }
+    .sub { font-size: 0.78rem; color: #94a3b8; }
+    .lang-bar { display: flex; gap: 5px; }
+    .lang-btn { background: #111827; color: #94a3b8; border: 1px solid #1f2937; padding: 6px 10px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+    .lang-btn.active { background: #e11d48; color: #fff; border-color: #e11d48; }
+    .bar { background: #111827; border: 1px solid #1f2937; border-radius: 12px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; }
+    .noise-btn { background: #1e293b; color: #fbbf24; border: 1px solid #334155; padding: 6px 10px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+    .noise-btn.on { background: #d97706; color: #090d16; }
+    .card { background: #111827; border: 1px solid #1f2937; border-radius: 16px; padding: 20px 14px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    .mic { width: 90px; height: 90px; border-radius: 50%; background: #e11d48; border: none; color: #fff; font-size: 2rem; cursor: pointer; box-shadow: 0 0 0 12px rgba(225,29,72,0.3); }
+    .transcript { width: 100%; background: #060911; border: 1px dashed #334155; border-radius: 10px; padding: 10px; font-size: 0.9rem; color: #e2e8f0; }
+    .pill { width: 100%; background: #1e293b; color: #fff; border: 1px solid #334155; padding: 12px; border-radius: 10px; font-size: 0.9rem; font-weight: 600; text-align: left; cursor: pointer; }
+    .hidden { display: none !important; }
+    .alert-box { background: #1a0b12; border: 2px solid #e11d48; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .badge { background: #e11d48; color: #fff; font-weight: 800; font-size: 0.8rem; padding: 6px 10px; border-radius: 6px; width: fit-content; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .tile { background: #0f172a; border: 1px solid #1e293b; border-radius: 10px; padding: 10px; font-size: 0.8rem; }
+    .tile strong { display: block; color: #34d399; font-size: 0.88rem; }
+    .coach { background: #062118; border: 2px solid #059669; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .step-box { background: #022c22; border-radius: 10px; padding: 12px; font-size: 1rem; font-weight: 600; color: #ecfdf5; line-height: 1.4; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btn { padding: 12px; border-radius: 10px; border: none; font-weight: 800; cursor: pointer; font-size: 0.9rem; }
+    .btn-green { background: #059669; color: #022c22; }
+    .btn-gray { background: #334155; color: #fff; }
+    .warn-box { background: #271a06; border: 2px solid #d97706; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .tap-big { background: #e11d48; color: #fff; border: none; padding: 14px; border-radius: 12px; font-size: 1rem; font-weight: 800; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div><h1>JeevanVani</h1><p class="sub">Rural Golden Hour Voice Responder</p></div>
+      <div class="lang-bar">
+        <button class="lang-btn active" onclick="setLang(this,'en-IN')">EN</button>
+        <button class="lang-btn" onclick="setLang(this,'hi-IN')">हिंदी</button>
+        <button class="lang-btn" onclick="setLang(this,'mr-IN')">मराठी</button>
+      </div>
+    </header>
+
+    <div class="bar">
+      <span>GPS: 19.9615° N, 79.2961° E</span>
+      <button id="noiseBtn" class="noise-btn" onclick="toggleNoise()">Noise Mode: OFF</button>
+    </div>
+
+    <div id="homeView" class="card">
+      <button id="micBtn" class="mic" onclick="startVoice()">🎙️</button>
+      <p style="font-weight:700;">Tap Mic & Speak Emergency in Any Dialect</p>
+      <div id="transcript" class="transcript">Ready... Say "Snakebite", "Chest pain", or "Accident"</div>
+      <button class="pill" onclick="processText('Snakebite in the farm near Chandrapur')">🐍 "Snakebite in the farm near Chandrapur"</button>
+      <button class="pill" onclick="processText('Papa ko chest pain ho raha hai, collapsed')">❤️ "Papa ko chest pain ho raha hai, collapsed"</button>
+      <button class="pill" onclick="processText('Highway var bike accident zala, heavy bleeding')">🚑 "Highway var bike accident zala, heavy bleeding"</button>
+    </div>
+
+    <div id="noiseView" class="warn-box hidden">
+      <strong style="color:#fbbf24;">⚠️ High Highway Noise Detected</strong>
+      <p style="font-size:0.88rem;">GPS locked as safety precaution. Tap an oversized emergency icon below:</p>
+      <button class="tap-big" onclick="openEmergency('snakebite','Noisy Highway Tap: Snakebite')">🐍 SNAKEBITE EMERGENCY</button>
+      <button class="tap-big" onclick="openEmergency('cardiac','Noisy Highway Tap: Chest Pain')">❤️ CHEST PAIN / HEART</button>
+      <button class="tap-big" onclick="openEmergency('accident','Noisy Highway Tap: Road Accident')">🚑 ROAD ACCIDENT / BLEEDING</button>
+      <button class="btn btn-gray" onclick="goHome()">Cancel</button>
+    </div>
+
+    <div id="alertView" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+      <div class="alert-box">
+        <span id="badgeText" class="badge">CRITICAL EMERGENCY</span>
+        <p id="heardText" style="font-size:0.85rem;color:#fecdd3;"></p>
+        <div class="grid">
+          <div class="tile"><strong id="etaText">108 Ambulance: 6 min</strong><span>Live GPS Dispatched</span></div>
+          <div class="tile"><strong>PHC & ASHA Alerted</strong><span>Nearest Village Clinic</span></div>
+          <div class="tile"><strong>Family SMS Sent</strong><span>Offline Fallback Ready</span></div>
+          <div class="tile"><strong>110 BPM CPR Guide</strong><span>Hands-Free Audio</span></div>
+        </div>
+      </div>
+
+      <div class="coach">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong style="color:#6ee7b7;">Spoken First-Aid Coach</strong>
+          <span id="stepTag" style="background:#059669;color:#022c22;padding:4px 10px;border-radius:99px;font-size:0.8rem;font-weight:800;">STEP 1 OF 3</span>
+        </div>
+        <div id="stepText" class="step-box"></div>
+        <div class="row">
+          <button class="btn btn-green" onclick="nextStep()">🗣️ "Next Step" -></button>
+          <button class="btn btn-gray" onclick="goHome()">✅ "Ambulance Arrived"</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    var lang = 'en-IN';
+    var noisy = false;
+    var active = null;
+    var idx = 0;
+
+    var DATA = {
+      snakebite: {
+        badge: 'CRITICAL: VENOMOUS SNAKEBITE ALERT',
+        eta: '108 Anti-Venom Van: 7 min',
+        intro: 'Help is on the way. Keep the patient completely still and stay calm.',
+        steps: [
+          'Step 1: Keep the victim calm and still. Movement spreads snake venom faster.',
+          'Step 2: Keep the bitten arm or leg below heart level. Remove tight rings or shoes.',
+          'Step 3: Do NOT cut the wound, do NOT suck venom, and do NOT tie a tight cloth.'
+        ]
+      },
+      cardiac: {
+        badge: 'CRITICAL: CARDIAC ARREST / CHEST PAIN',
+        eta: '108 Cardiac Ambulance: 5 min',
+        intro: 'Cardiac emergency detected. Ambulance dispatched. Follow my voice for chest compressions.',
+        steps: [
+          'Step 1: Lay the patient flat on their back on a firm surface and check breathing.',
+          'Step 2: Place both hands in the center of the chest. Push hard and fast at 110 beats per minute.',
+          'Step 3: Continue chest compressions nonstop until the 108 ambulance crew takes over.'
+        ]
+      },
+      accident: {
+        badge: 'CRITICAL: HIGHWAY TRAUMA & BLEEDING',
+        eta: '108 Trauma Ambulance: 6 min',
+        intro: 'Road accident reported. GPS shared with highway patrol and 108. Stop the bleeding now.',
+        steps: [
+          'Step 1: Move the injured person away from traffic only if safe, without twisting their neck.',
+          'Step 2: Press a clean cloth firmly and directly onto the bleeding wound with both hands.',
+          'Step 3: Keep pressing continuously without lifting the cloth until paramedics arrive.'
+        ]
+      }
+    };
+
+    function setLang(el, code) {
+      var btns = document.querySelectorAll('.lang-btn');
+      for (var i = 0; i < btns.length; i++) btns[i].classList.remove('active');
+      el.classList.add('active');
+      lang = code;
+    }
+
+    function toggleNoise() {
+      noisy = !noisy;
+      var b = document.getElementById('noiseBtn');
+      b.textContent = noisy ? 'Noise Mode: ON' : 'Noise Mode: OFF';
+      if (noisy) b.classList.add('on'); else b.classList.remove('on');
+    }
+
+    function say(msg) {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance(msg);
+        u.lang = lang;
+        window.speechSynthesis.speak(u);
+      }
+    }
+
+    function startVoice() {
+      if (noisy) { showNoise(); return; }
+      var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      var box = document.getElementById('transcript');
+      if (!SR) { box.textContent = 'Tap any emergency button below to test voice triage!'; return; }
+    var r = new SR();
+r.lang = lang;
+box.textContent = 'Listening... Speak your emergency now...';
+r.onresult = function(e) { processText(e.results[0][0].transcript); };
+r.onerror = function() { showNoise(); };
+r.start();
+}
+function processText(txt) {
+document.getElementById('transcript').textContent = 'Heard: "' + txt + '"';
+if (noisy) { showNoise(); return; }
+var t = txt.toLowerCase();
+if (t.indexOf('snake') !== -1 || t.indexOf('saap') !== -1) openEmergency('snakebite', txt);
+else if (t.indexOf('chest') !== -1 || t.indexOf('heart') !== -1 || t.indexOf('papa') !== -1) openEmergency('cardiac', txt);
+else if (t.indexOf('accident') !== -1 || t.indexOf('bleed') !== -1 || t.indexOf('zala') !== -1) openEmergency('accident', txt);
+else showNoise();
+}
+function showNoise() {
+document.getElementById('homeView').classList.add('hidden');
+document.getElementById('alertView').classList.add('hidden');
+document.getElementById('noiseView').classList.remove('hidden');
+say('Too much background noise. GPS alert locked. Tap one big button on screen.');
+}
+function openEmergency(type, raw) {
+active = DATA[type];
+idx = 0;
+document.getElementById('homeView').classList.add('hidden');
+document.getElementById('noiseView').classList.add('hidden');
+document.getElementById('alertView').classList.remove('hidden');
+document.getElementById('badgeText').textContent = active.badge;
+document.getElementById('etaText').textContent = active.eta;
+document.getElementById('heardText').textContent = 'Voice Input: "' + raw + '"';
+showStep(true);
+}
+function showStep(intro) {
+var s = active.steps[idx];
+document.getElementById('stepText').textContent = s;
+document.getElementById('stepTag').textContent = 'STEP ' + (idx + 1) + ' OF 3';
+say(intro ? active.intro + ' ' + s : s);
+}
+function nextStep() {
+idx = (idx + 1) % 3;
+showStep(false);
+}
+function goHome() {
+if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+document.getElementById('alertView').classList.add('hidden');
+document.getElementById('noiseView').classList.add('hidden');
+document.getElementById('homeView').classList.remove('hidden');
+document.getElementById('transcript').textContent = 'Ready... Say "Snakebite", "Chest pain", or "Accident"';
+  }
+    
